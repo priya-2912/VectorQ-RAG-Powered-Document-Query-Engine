@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Enterprise Document AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a24;
+      --border: #2a2a3a;
+      --accent: #7c6dfa;
+      --accent2: #fa6d8f;
+      --accent3: #6dfacc;
+      --text: #e8e8f0;
+      --text-dim: #7a7a99;
+      --success: #6dfacc;
+      --error: #fa6d8f;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,109,250,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,109,250,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glow orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb1 { width: 500px; height: 500px; background: rgba(124,109,250,0.12); top: -150px; right: -100px; }
+    .orb2 { width: 400px; height: 400px; background: rgba(250,109,143,0.08); bottom: -100px; left: -100px; }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 56px;
+      animation: fadeUp 0.6s ease both;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(124,109,250,0.12);
+      border: 1px solid rgba(124,109,250,0.3);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+    .badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    h1 {
+      font-family: var(--font-head);
+      font-size: clamp(36px, 6vw, 58px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 70%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      color: var(--text-dim);
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+
+    /* Status bar */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+      animation: pulse 2s infinite;
+    }
+    .status-dot.offline { background: var(--error); animation: none; }
+    #status-text { color: var(--text); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s 0.15s ease both;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: none;
+      color: var(--text-dim);
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tab:hover { color: var(--text); background: var(--surface2); }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(124,109,250,0.4);
+    }
+
+    /* Panels */
+    .panel { display: none; animation: fadeUp 0.4s ease both; }
+    .panel.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 20px;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: rgba(124,109,250,0.3); }
+    .card-label {
+      font-family: var(--font-head);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+    .drop-zone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(124,109,250,0.06), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(124,109,250,0.04);
+    }
+    .drop-zone:hover::before, .drop-zone.drag-over::before { opacity: 1; }
+    .drop-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+      display: block;
+      transition: transform 0.3s;
+    }
+    .drop-zone:hover .drop-icon { transform: translateY(-4px); }
+    .drop-title {
+      font-family: var(--font-head);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .drop-sub { font-size: 12px; color: var(--text-dim); }
+    .file-name {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--accent3);
+      font-style: italic;
+    }
+    #file-input { display: none; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+      margin-top: 16px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(124,109,250,0.3);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #8f82fb;
+      box-shadow: 0 6px 28px rgba(124,109,250,0.5);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Progress */
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+    .progress-wrap.show { display: block; }
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.4s ease;
+      box-shadow: 0 0 8px rgba(124,109,250,0.6);
+    }
+    .progress-label { font-size: 11px; color: var(--text-dim); }
+
+    /* Query input */
+    .query-wrap { position: relative; }
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 50px 16px 16px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      min-height: 100px;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,109,250,0.12);
+    }
+    textarea::placeholder { color: var(--text-dim); }
+    .send-btn {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .send-btn:hover { background: #8f82fb; transform: scale(1.08); }
+    .send-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    /* Answer block */
+    .answer-block {
+      margin-top: 20px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .answer-block.show { display: block; animation: fadeUp 0.4s ease both; }
+    .answer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: var(--font-head);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .answer-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent3);
+    }
+    .answer-body {
+      padding: 20px 18px;
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+      background: var(--surface);
+    }
+
+    /* History */
+    .history-list { display: flex; flex-direction: column; gap: 12px; }
+    .history-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .history-item:hover { border-color: rgba(124,109,250,0.4); }
+    .history-q {
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    .history-q span { color: var(--accent); font-weight: 500; flex-shrink: 0; }
+    .history-a {
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--text);
+      line-height: 1.6;
+      max-height: 80px;
+      overflow: hidden;
+      position: relative;
+    }
+    .history-a::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 30px;
+      background: linear-gradient(transparent, var(--surface2));
+    }
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-dim);
+    }
+    .empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+    .empty-state p { font-size: 13px; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      max-width: 360px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { background: rgba(109,250,204,0.12); border: 1px solid rgba(109,250,204,0.3); color: var(--success); }
+    #toast.error { background: rgba(250,109,143,0.12); border: 1px solid rgba(250,109,143,0.3); color: var(--error); }
+
+    /* Spinner */
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    /* Typewriter cursor */
+    .typing::after {
+      content: '▋';
+      animation: pulse 0.8s infinite;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="wrapper">
+  <header>
+    <div class="badge">AI-Powered · RAG Pipeline</div>
+    <h1>Enterprise<br/>Document AI</h1>
+    <p class="subtitle">Upload documents → Ask questions → Get intelligent answers</p>
+  </header>
+
+  <div class="status-bar">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">Checking backend connection...</span>
+    <span style="margin-left:auto;font-size:11px;">127.0.0.1:8000</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('ingest', this)">
+      <span>📄</span> Ingest Document
+    </button>
+    <button class="tab" onclick="switchTab('query', this)">
+      <span>🔍</span> Query AI
+    </button>
+    <button class="tab" onclick="switchTab('history', this)">
+      <span>🕑</span> History
+      <span id="history-count" style="background:var(--accent);color:#fff;font-size:10px;padding:1px 6px;border-radius:100px;display:none;"></span>
+    </button>
+  </div>
+
+  <!-- INGEST PANEL -->
+  <div class="panel active" id="panel-ingest">
+    <div class="card">
+      <div class="card-label">Upload PDF Document</div>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <input type="file" id="file-input" accept=".pdf" onchange="handleFileSelect(this)"/>
+        <span class="drop-icon">📁</span>
+        <div class="drop-title">Drop your PDF here</div>
+        <div class="drop-sub">or click to browse files</div>
+        <div class="file-name" id="file-name"></div>
+      </div>
+      <button class="btn btn-primary" id="ingest-btn" onclick="ingestDocument()" disabled>
+        Ingest Document
+      </button>
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-bar-bg"><div class="progress-bar" id="progress-bar"></div></div>
+        <div class="progress-label" id="progress-label">Processing...</div>
+      </div>
+    </div>
+
+    <div class="card" id="ingest-result" style="display:none;">
+      <div class="card-label">Ingestion Result</div>
+      <div id="ingest-result-body" style="font-size:13px;line-height:1.7;"></div>
+    </div>
+  </div>
+
+  <!-- QUERY PANEL -->
+  <div class="panel" id="panel-query">
+    <div class="card">
+      <div class="card-label">Ask a Question</div>
+      <div class="query-wrap">
+        <textarea id="question-input" placeholder="e.g. What are the key findings in the document?" rows="4"
+          onkeydown="if(event.key==='Enter'&&event.ctrlKey)queryDocument()"></textarea>
+        <button class="send-btn" id="send-btn" onclick="queryDocument()" title="Ctrl+Enter">➤</button>
+      </div>
+      <p style="font-size:11px;color:var(--text-dim);margin-top:8px;">Tip: Press Ctrl+Enter to submit</p>
+    </div>
+
+    <div class="answer-block" id="answer-block">
+      <div class="answer-header">
+        <span>AI Response</span>
+        <div class="answer-meta" id="answer-meta"></div>
+      </div>
+      <div class="answer-body" id="answer-body"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY PANEL -->
+  <div class="panel" id="panel-history">
+    <div class="card">
+      <div class="card-label" style="justify-content:space-between;">
+        Query History
+        <button class="btn btn-secondary" onclick="clearHistory()" style="width:auto;margin:0;padding:6px 14px;font-size:11px;">Clear All</button>
+      </div>
+      <div class="history-list" id="history-list">
+        <div class="empty-state">
+          <div class="empty-icon">🔍</div>
+          <p>No queries yet.<br/>Ask a question to get started.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  const API_BASE = 'http://127.0.0.1:8000';
+  let selectedFile = null;
+  let queryHistory = JSON.parse(localStorage.getItem('rag_history') || '[]');
+
+  // --- Status check ---
+  async function checkStatus() {
+    try {
+      const res = await fetch(`${API_BASE}/`);
+      if (res.ok) {
+        document.getElementById('status-dot').className = 'status-dot';
+        document.getElementById('status-text').textContent = 'Backend online — ready to process documents';
+      } else throw new Error();
+    } catch {
+      document.getElementById('status-dot').className = 'status-dot offline';
+      document.getElementById('status-text').textContent = 'Backend offline — start your FastAPI server';
+    }
+  }
+  checkStatus();
+
+  // --- Tabs ---
+  function switchTab(name, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(`panel-${name}`).classList.add('active');
+    if (name === 'history') renderHistory();
+  }
+
+  // --- Drag & drop ---
+  const dz = document.getElementById('drop-zone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f && f.type === 'application/pdf') setFile(f);
+    else showToast('Only PDF files are supported.', 'error');
+  });
+
+  function handleFileSelect(input) {
+    if (input.files[0]) setFile(input.files[0]);
+  }
+
+  function setFile(f) {
+    selectedFile = f;
+    document.getElementById('file-name').textContent = `✓ ${f.name} (${(f.size/1024).toFixed(1)} KB)`;
+    document.getElementById('ingest-btn').disabled = false;
+  }
+
+  // --- Ingest ---
+  async function ingestDocument() {
+    if (!selectedFile) return;
+    const btn = document.getElementById('ingest-btn');
+    const pw = document.getElementById('progress-wrap');
+    const pb = document.getElementById('progress-bar');
+    const pl = document.getElementById('progress-label');
+    const resultCard = document.getElementById('ingest-result');
+    const resultBody = document.getElementById('ingest-result-body');
+
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Ingesting...';
+    pw.classList.add('show');
+    resultCard.style.display = 'none';
+
+    const steps = [
+      [15, 'Reading PDF content...'],
+      [40, 'Splitting into chunks...'],
+      [70, 'Indexing into vector database...'],
+      [90, 'Finalizing...'],
+    ];
+    let i = 0;
+    const stepInterval = setInterval(() => {
+      if (i < steps.length) {
+        pb.style.width = steps[i][0] + '%';
+        pl.textContent = steps[i][1];
+        i++;
+      }
+    }, 600);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      const res = await fetch(`${API_BASE}/ingest`, { method: 'POST', body: formData });
+      const data = await res.json();
+      clearInterval(stepInterval);
+
+      if (res.ok && data.status === 'success') {
+        pb.style.width = '100%';
+        pl.textContent = 'Complete!';
+        resultCard.style.display = 'block';
+        resultBody.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;gap:8px;color:var(--success);font-family:var(--font-head);font-weight:700;">
+              ✓ Document ingested successfully
+            </div>
+            <div style="display:flex;gap:24px;margin-top:4px;">
+              <div>
+                <div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;">File</div>
+                <div style="color:var(--text);font-size:13px;">${data.message.match(/'(.+?)'/)?.[1] || selectedFile.name}</div>
+              </div>
+              <div>
+                <div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;">Chunks Indexed</div>
+                <div style="color:var(--accent);font-size:22px;font-family:var(--font-head);font-weight:800;">${data.total_chunks_indexed}</div>
+              </div>
+            </div>
+          </div>`;
+        showToast(`${data.total_chunks_indexed} chunks indexed successfully`, 'success');
+      } else {
+        throw new Error(data.detail || 'Ingestion failed');
+      }
+    } catch (err) {
+      clearInterval(stepInterval);
+      pb.style.width = '100%';
+      pb.style.background = 'var(--error)';
+      pl.textContent = 'Failed';
+      showToast(err.message, 'error');
+    } finally {
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = 'Ingest Document';
+        setTimeout(() => { pw.classList.remove('show'); pb.style.width='0%'; pb.style.background=''; }, 2000);
+      }, 1000);
+    }
+  }
+
+  // --- Query ---
+  async function queryDocument() {
+    const input = document.getElementById('question-input');
+    const question = input.value.trim();
+    if (!question) return;
+
+    const sendBtn = document.getElementById('send-btn');
+    const answerBlock = document.getElementById('answer-block');
+    const answerBody = document.getElementById('answer-body');
+    const answerMeta = document.getElementById('answer-meta');
+
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<div class="spinner" style="border-color:rgba(255,255,255,0.2);border-top-color:#fff;"></div>';
+    answerBlock.className = 'answer-block show';
+    answerBody.textContent = '';
+    answerBody.className = 'answer-body typing';
+    answerMeta.textContent = '';
+
+    try {
+      const formData = new FormData();
+      formData.append('question', question);
+      const res = await fetch(`${API_BASE}/query`, { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (res.ok && data.status === 'success') {
+        answerBody.className = 'answer-body';
+        answerBody.textContent = data.answer;
+        answerMeta.innerHTML = `<span style="color:var(--accent3);">⬡</span> ${data.context_segments_used} segment${data.context_segments_used !== 1 ? 's' : ''} used`;
+
+        // Save to history
+        queryHistory.unshift({ q: question, a: data.answer, segments: data.context_segments_used, ts: Date.now() });
+        if (queryHistory.length > 50) queryHistory.pop();
+        localStorage.setItem('rag_history', JSON.stringify(queryHistory));
+        updateHistoryBadge();
+      } else {
+        throw new Error(data.detail || 'Query failed');
+      }
+    } catch (err) {
+      answerBody.className = 'answer-body';
+      answerBody.style.color = 'var(--error)';
+      answerBody.textContent = `Error: ${err.message}`;
+      showToast(err.message, 'error');
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '➤';
+    }
+  }
+
+  // --- History ---
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    if (!queryHistory.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>No queries yet.<br/>Ask a question to get started.</p></div>`;
+      return;
+    }
+    list.innerHTML = queryHistory.map((item, idx) => `
+      <div class="history-item">
+        <div class="history-q"><span>Q${queryHistory.length - idx}</span>${item.q}</div>
+        <div class="history-a">${item.a}</div>
+      </div>`).join('');
+  }
+
+  function updateHistoryBadge() {
+    const badge = document.getElementById('history-count');
+    if (queryHistory.length > 0) {
+      badge.style.display = 'inline';
+      badge.textContent = queryHistory.length;
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  function clearHistory() {
+    queryHistory = [];
+    localStorage.removeItem('rag_history');
+    updateHistoryBadge();
+    renderHistory();
+    showToast('History cleared', 'success');
+  }
+
+  updateHistoryBadge();
+
+  // --- Toast ---
+  function showToast(msg, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.className = `show ${type}`;
+    toast.innerHTML = `<span>${type === 'success' ? '✓' : '✕'}</span> ${msg}`;
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+  }
+</script>
+</body>
+</html>
