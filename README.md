@@ -59,7 +59,7 @@ vectorq/
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/yourusername/vectorq.git
+git clone https://github.com/priya-2912/VectorQ-RAG-Powered-Document-Query-Engine.git
 cd vectorq
 ```
 
